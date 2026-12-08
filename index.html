@@ -31,6 +31,8 @@ button{font:inherit;cursor:pointer;border:0;border-radius:.6rem;background:none;
 .person span{flex:1;overflow-wrap:anywhere}
 .person button{border:2px solid var(--line);min-width:3rem}
 .person .add{border-color:var(--accent)}
+.person small{display:block;color:var(--mute)}
+.bubble{display:inline-block;margin-left:.5rem;min-width:1.8rem;padding:0 .5rem;border-radius:1rem;background:var(--accent);color:var(--bg);text-align:center}
 </style>
 </head>
 <body>
@@ -62,9 +64,9 @@ function render(){
   $('count').textContent=words(items.length);
   $('people').textContent=people.length?'':'Add a person to start.';
   people.forEach(p=>{
-    const row=document.createElement('div'),n=document.createElement('span'),t=document.createElement('small'),c=items.filter(i=>i.p===p).length;
+    const row=document.createElement('div'),n=document.createElement('span'),t=document.createElement('small'),q=document.createElement('b'),c=items.filter(i=>i.p===p).length;
     row.className='person';n.textContent=p;
-    t.textContent=words(c)+', ₱'+(c*10).toLocaleString();n.append(t);
+    q.className='bubble';q.textContent=c;q.title=words(c);t.textContent='₱'+(c*10).toLocaleString();n.append(q,t);
     const minus=button('−','Undo one for '+p,()=>{const i=items.map(x=>x.p).lastIndexOf(p);if(i>-1)items.splice(i,1);render()});
     const plus=button('+₱10','Add one for '+p,()=>{items.push({p,t:Date.now()});render()});
     let sure=false;
