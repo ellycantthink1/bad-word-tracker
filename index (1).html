@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bad Word Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bad Words">
+<meta name="theme-color" content="#c4284f">
+<meta name="claude:search" content="A bad word tracker for several people. Add names, tap +₱10 for each bad word, and see each person’s total and the combined total. Also a curse counter.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;--bg:#e8f3f1;--panel:#fff;--ink:#15302f;--mute:#557270;--accent:#c4284f;--line:#bcd8d4;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#102423;--panel:#183331;--ink:#e6f5f2;--mute:#97b9b5;--accent:#ff6b8b;--line:#2d524f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#102423;--panel:#183331;--ink:#e6f5f2;--mute:#97b9b5;--accent:#ff6b8b;--line:#2d524f}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.4 "Baloo 2",system-ui,sans-serif}
+main{max-width:26rem;margin:auto;padding:1.5rem 1rem}
+h1{margin:0;text-align:center}
+.sum{margin:1rem 0;text-align:center}
+#total{font-size:3.5rem;font-weight:800;color:var(--accent);line-height:1.1;overflow-wrap:anywhere}
+.row{display:flex;gap:.5rem}
+input{flex:1;min-width:0;font:inherit;padding:.7rem;border:2px solid var(--line);border-radius:.6rem;background:var(--panel);color:var(--ink)}
+button{font:inherit;cursor:pointer;border:0;border-radius:.6rem;background:none;color:var(--mute);padding:.4rem .6rem}
+.add{background:var(--accent);color:var(--bg);font-weight:800;padding:.7rem 1rem}
+#people{margin:.75rem 0}
+.person{display:flex;align-items:center;gap:.5rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.person span{flex:1;overflow-wrap:anywhere}
+.person button{border:2px solid var(--line);min-width:3rem}
+.person .add{border-color:var(--accent)}
+.person small{display:block;color:var(--mute)}
+.bubble{display:inline-block;margin-right:.5rem;min-width:1.8rem;padding:0 .5rem;border-radius:1rem;background:var(--accent);color:var(--bg);text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>Bad Word Tracker</h1>
+<div class="sum" aria-live="polite"><div id="total">₱0</div><div id="count">0 bad words</div></div>
+<form class="row" id="pform">
+<input id="name" placeholder="Person’s name" aria-label="Person’s name" autocomplete="off" maxlength="30" required>
+<button class="add">Add person</button>
+</form>
+<div id="people"></div>
+<button id="reset">Reset all counts</button>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='swearjar';
+let items=[],people=[],armed=false;
+try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+try{people=JSON.parse(localStorage.getItem(KEY+'-people'))||[]}catch(e){}
+items.forEach(i=>{if(!i.p){i.p='Me';if(!people.includes('Me'))people.push('Me')}});
+const words=n=>n+(n===1?' bad word':' bad words');
+function button(text,label,fn){
+  const b=document.createElement('button');
+  b.type='button';b.textContent=text;b.setAttribute('aria-label',label);b.onclick=fn;
+  return b;
+}
+function render(){
+  try{localStorage.setItem(KEY,JSON.stringify(items));localStorage.setItem(KEY+'-people',JSON.stringify(people))}catch(e){}
+  $('total').textContent='₱'+(items.length*10).toLocaleString();
+  $('count').textContent=words(items.length);
+  $('people').textContent=people.length?'':'Add a person to start.';
+  people.forEach(p=>{
+    const row=document.createElement('div'),n=document.createElement('span'),q=document.createElement('b'),c=items.filter(i=>i.p===p).length;
+    row.className='person';n.textContent=p;
+    q.className='bubble';q.textContent='₱'+(c*10).toLocaleString();n.prepend(q);
+    const minus=button('−','Undo one for '+p,()=>{const i=items.map(x=>x.p).lastIndexOf(p);if(i>-1)items.splice(i,1);render()});
+    const plus=button('+₱10','Add one for '+p,()=>{items.push({p,t:Date.now()});render()});
+    let sure=false;
+    const remove=button('✕','Remove '+p,()=>{
+      if(!sure){sure=true;remove.textContent='Remove?';return}
+      people=people.filter(x=>x!==p);items=items.filter(x=>x.p!==p);render();
+    });
+    remove.onblur=()=>{sure=false;remove.textContent='✕'};
+    plus.className='add';row.append(n,minus,remove,plus);$('people').append(row);
+  });
+  armed=false;$('reset').textContent='Reset all counts';
+}
+$('reset').onclick=()=>{
+  if(!armed){armed=true;$('reset').textContent='Tap again to reset';return}
+  items=[];render();
+};
+$('pform').onsubmit=e=>{
+  e.preventDefault();
+  const n=$('name').value.trim();
+  if(!n)return;
+  if(!people.includes(n))people.push(n);
+  $('name').value='';
+  render();
+};
+render();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
